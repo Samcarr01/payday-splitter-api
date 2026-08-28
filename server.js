@@ -1,11 +1,11 @@
-// Tiny zero-dependency sync API for Payday Splitter.
-// Stores one JSON record per sync code on a persistent volume.
+// Payday Splitter — serves the app (index.html) and a tiny sync API on one service.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const DATA_DIR = process.env.DATA_DIR || '/data';
 const FILE = path.join(DATA_DIR, 'store.json');
+const INDEX = path.join(__dirname, 'index.html');
 const PORT = process.env.PORT || 3000;
 
 const CORS = {
@@ -28,13 +28,12 @@ function save(obj) {
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
-  if (u.pathname === '/' || u.pathname === '/health') {
-    res.writeHead(200, CORS); return res.end('ok');
-  }
+
+  if (u.pathname === '/health') { res.writeHead(200, CORS); return res.end('ok'); }
+
   if (u.pathname === '/state') {
     const code = u.searchParams.get('code');
     if (!isCode(code)) { res.writeHead(400, { ...CORS, 'Content-Type': 'application/json' }); return res.end('{"error":"bad code"}'); }
-
     if (req.method === 'GET') {
       const rec = load()[code] || null;
       res.writeHead(200, { ...CORS, 'Content-Type': 'application/json' });
@@ -60,8 +59,19 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
+    res.writeHead(405, CORS); return res.end('method not allowed');
+  }
+
+  // Everything else: serve the app.
+  if (req.method === 'GET') {
+    fs.readFile(INDEX, (err, buf) => {
+      if (err) { res.writeHead(500, CORS); return res.end('index missing'); }
+      res.writeHead(200, { ...CORS, 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(buf);
+    });
+    return;
   }
   res.writeHead(404, CORS); res.end('not found');
 });
 
-server.listen(PORT, () => console.log('payday sync api listening on ' + PORT + ', data dir ' + DATA_DIR));
+server.listen(PORT, () => console.log('payday app+api listening on ' + PORT + ', data dir ' + DATA_DIR));
