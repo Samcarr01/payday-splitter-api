@@ -4,16 +4,22 @@
 - 2026-08-28: A Railway domain generated before the first successful deploy kept `targetPort: null`
   and the edge answered "Application not found" (a page titled 404 Not Found from Railway, not the app).
   Editing the port in config did not stick. Fix: delete the domain and generate a new one once the
-  app is live. Live domain is now `api-production-e997.up.railway.app`.
-- 2026-11-30: Railway's Railpack builder (`mise-2026.11.12`) hung twice right after resolving
-  `ghcr.io/railwayapp/railpack-builder`, with no log lines afterwards and the status page green. The old
-  version kept serving the whole time. Fix: service builder switched to NIXPACKS (`update-service builder`).
-  If a build hangs again, read the last build log line before blaming the code.
+  app is live.
+- 2026-11-30: Builds hung for 40 minutes at the base-image step (Railpack and Nixpacks, with and without
+  cache) while other projects built fine. The cause was the region: the service was in Singapore
+  (`asia-southeast1`), and Fabricaite's Amsterdam builds worked the same afternoon. Fix: service moved to
+  `europe-west4` (Amsterdam). The volume moved with it and the data survived. Builds now take about 20s.
+  Builder is back on the default (Railpack), and NO_CACHE was removed.
+  - A region move with a volume fails at "Migrate volumes" while any other deployment is still building.
+    Cancel stuck builds in the dashboard first; the MCP and Railway's agent cannot cancel builds.
+  - If builds hang and other projects build fine, compare regions before changing builders or caches.
 - Every push to `main` on `Samcarr01/payday-splitter-api` deploys. Test UI changes on a branch first.
 - Branch preview without deploying: open `/health` on the live domain in a browser, then
   `fetch('https://raw.githubusercontent.com/Samcarr01/payday-splitter-api/<sha>/index.html')` and
   `document.write` it. It runs on the real origin with real sync (use a test sync code). githack now
   shows an interstitial page, so it is not usable for this.
+- Live domain: `api-production-e997.up.railway.app`. A second domain, `api-production-2aa9e`, was
+  added by Railway's agent during domain fixes and also works.
 - The old Vercel project `payday-splitter` is paused, not deleted.
 
 ## Data contract (do not change from a UI task)
