@@ -54,7 +54,8 @@
   .brand svg{width:30px;height:30px;flex:none}
   .brand h1{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0;white-space:nowrap}
   .top-actions{display:flex;align-items:center;gap:8px}
-  .layout{display:grid;gap:16px;grid-template-areas:"pay" "plan" "setup"}
+  .layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"pay" "plan" "setup"}
+  .layout > *{min-width:0}
   .pay-card{grid-area:pay}.plan{grid-area:plan}.setup{grid-area:setup;display:flex;flex-direction:column;gap:16px;min-width:0}
   @media (min-width:1024px){
     .layout{grid-template-columns:minmax(0,7fr) minmax(380px,5fr);grid-template-areas:"pay plan" "setup plan";gap:24px;align-items:start}
@@ -103,7 +104,7 @@
     transition:border-color var(--fast) var(--ease-move)}
   .money:focus-within{border-color:var(--focus)}
   .money .cur{font-size:26px;font-weight:600;color:var(--muted)}
-  .money input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .money input{flex:1;min-width:0;width:0;border:0;background:transparent;outline:none;font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
   @media (min-width:768px){.money input{font-size:32px}}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .chip{height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;
@@ -180,14 +181,15 @@
   .field{display:flex;align-items:center;gap:2px;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--field-bg,var(--surface-2));
     transition:border-color var(--fast) var(--ease-move)}
   .field:focus-within{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
-  .field input{flex:1;min-width:0;width:100%;border:0;background:transparent;outline:none}
+  .field input{flex:1;min-width:0;width:0;border:0;background:transparent;outline:none}
   .field.money-sm .cur{color:var(--muted)}
   .field.money-sm input{text-align:right;font-variant-numeric:tabular-nums;font-weight:550}
   .field.text input{font-weight:550}
   .field input::placeholder{color:var(--muted)}
 
-  .seg{display:inline-flex;height:44px;padding:0;border-radius:10px;border:1px solid var(--border-strong);background:var(--field-bg,var(--surface-2));overflow:hidden}
-  .seg button{min-width:64px;padding:0 12px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650;
+  .seg{position:relative;display:inline-flex;height:44px;padding:0;border-radius:10px;background:var(--field-bg,var(--surface-2));overflow:hidden}
+  .seg::after{content:"";position:absolute;inset:0;border:1px solid var(--border-strong);border-radius:10px;pointer-events:none}
+  .seg button{height:100%;min-width:64px;padding:0 12px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650;
     transition:background-color var(--fast) var(--ease-move),color var(--fast) var(--ease-move),transform var(--fast) var(--ease-move)}
   .seg button.on.fd{background:color-mix(in srgb,var(--fd) 18%,transparent);color:var(--fd)}
   .seg button.on.monzo{background:color-mix(in srgb,var(--monzo) 18%,transparent);color:var(--monzo)}
@@ -422,6 +424,7 @@ function gbp(n){return '£'+(Number(n)||0).toLocaleString('en-GB',{minimumFracti
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function icon(id,cls){return `<svg class="i${cls?' '+cls:''}"><use href="#i-${id}"/></svg>`;}
 function selAll(el){setTimeout(()=>{try{el.select();}catch(e){}},0);}
+function f2(n){return (Number(n)||0).toFixed(2);}
 
 let toastTimer=null,undoFn=null;
 function toast(msg,undo){
@@ -508,9 +511,10 @@ function setMoney(el,to,dur){
   const from=shown[el.id]==null?to:shown[el.id];
   shown[el.id]=to;
   const fmt=v=>(v<0?'−':'')+gbp(Math.abs(v));
+  cancelAnimationFrame(el._raf);clearTimeout(el._fin);
   if(reduced||!dur||from===to){el.textContent=fmt(to);return;}
   const t0=performance.now();
-  cancelAnimationFrame(el._raf);
+  el._fin=setTimeout(()=>{cancelAnimationFrame(el._raf);el.textContent=fmt(to);},dur+80);
   (function tick(now){
     const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);
     el.textContent=fmt(from+(to-from)*e);
@@ -549,9 +553,9 @@ function renderExpenses(enterIdx){
           <button type="button" role="radio" class="monzo${fd?'':' on'}" aria-checked="${!fd}" onclick="setDest(${i},'Monzo',this)">Monzo</button>
         </div>
         <button class="icon-btn backbtn${back?' on':''}" type="button" aria-label="Work pays back" aria-pressed="${back}" onclick="toggleBack(this)">${icon('back')}</button>
-        <label class="field money-sm r-amt"><span class="cur">£</span><input type="number" inputmode="decimal" step="0.01" min="0" value="${e.amount}" aria-label="Amount for ${esc(e.name)}" oninput="setExp(${i},'amount',this.value)" onfocus="selAll(this)"></label>
+        <label class="field money-sm r-amt"><span class="cur">£</span><input type="number" inputmode="decimal" step="0.01" min="0" value="${f2(e.amount)}" aria-label="Amount for ${esc(e.name)}" oninput="setExp(${i},'amount',this.value)" onfocus="selAll(this)"></label>
       </div>
-      <div class="r-back"><span class="lab">Work pays back</span><label class="field money-sm"><span class="cur">£</span><input type="number" inputmode="decimal" step="0.01" min="0" value="${e.reimb}" aria-label="Work pays back for ${esc(e.name)}" oninput="setExp(${i},'reimb',this.value,this)" onfocus="selAll(this)"></label></div>
+      <div class="r-back"><span class="lab">Work pays back</span><label class="field money-sm"><span class="cur">£</span><input type="number" inputmode="decimal" step="0.01" min="0" value="${back?f2(e.reimb):''}" placeholder="0.00" aria-label="Work pays back for ${esc(e.name)}" oninput="setExp(${i},'reimb',this.value,this)" onfocus="selAll(this)"></label></div>
     </div>`;
   }).join('');
   if(enterIdx!=null)animateIn(box.children[enterIdx]);
@@ -562,7 +566,7 @@ function renderSavings(enterIdx){
   if(!state.savings.length){box.innerHTML='<div class="empty">No savings pots yet</div>';return;}
   box.innerHTML=state.savings.map((s,i)=>`<div class="row sav" role="listitem">
       <label class="field text r-name"><input type="text" value="${esc(s.name)}" placeholder="Pot name" aria-label="Pot name" oninput="setSav(${i},'name',this.value)"></label>
-      <label class="field money-sm r-amt"><span class="cur">£</span><input type="number" inputmode="decimal" step="0.01" min="0" value="${s.amount}" aria-label="Amount for ${esc(s.name)}" oninput="setSav(${i},'amount',this.value)" onfocus="selAll(this)"></label>
+      <label class="field money-sm r-amt"><span class="cur">£</span><input type="number" inputmode="decimal" step="0.01" min="0" value="${f2(s.amount)}" aria-label="Amount for ${esc(s.name)}" oninput="setSav(${i},'amount',this.value)" onfocus="selAll(this)"></label>
       <button class="icon-btn del" type="button" aria-label="Remove ${esc(s.name||'pot')}" onclick="delSav(${i},this)">${icon('x')}</button>
     </div>`).join('');
   if(enterIdx!=null)animateIn(box.children[enterIdx]);
@@ -608,13 +612,13 @@ function addSaving(){
   $('savSec').open=true;const at=state.savings.length-1;renderSavings(at);recalc();
   const inp=$('savRows').children[at].querySelector('.r-name input');inp.focus();inp.select();
 }
-function setPay(v){state.pay=Math.max(0,v);$('pay').value=Number(state.pay.toFixed(2));recalc();}
+function setPay(v){state.pay=Math.max(0,v);$('pay').value=f2(state.pay);recalc();}
 function bumpPay(d){setPay((parseFloat($('pay').value)||0)+d);}
 function resetDefaults(){
   if(!confirm('Reset everything back to the default setup? This replaces your synced data too.'))return;
   state=JSON.parse(JSON.stringify(DEFAULTS));syncControls();renderExpenses();renderSavings();recalc();toast('Reset to defaults');
 }
-function syncControls(){$('pay').value=state.pay;}
+function syncControls(){$('pay').value=f2(state.pay);}
 
 /* ===== Maths (unchanged) ===== */
 function compute(){
@@ -654,7 +658,7 @@ function recalc(opts){
   const neg=c.spend<0;
   $('spendRow').classList.toggle('neg',neg);
   $('spendLab').textContent=neg?'Short by':'Free to spend';
-  $('spendNote').textContent=neg?'Lower savings or trim an expense':(c.reimb>0?`+${gbp(c.reimb)} back from work`:'in Monzo');
+  $('spendNote').textContent=neg?'Lower savings or trim an expense':(c.reimb>0?`+${gbp(c.reimb)} from work`:'in Monzo');
   $('dock').classList.toggle('neg',neg);
   $('dockLab').textContent=neg?'Short by':'Free to spend';
   setMoney($('dockAmt'),c.spend,0);
