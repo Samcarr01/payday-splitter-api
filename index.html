@@ -164,6 +164,7 @@
   .mv-note{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mv-amt{font-size:22px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;transition:opacity var(--slow) var(--ease-out),color var(--base) var(--ease-move)}
   @media (min-width:768px){.mv-amt{font-size:24px}}
+  @media (max-width:767px){.move summary{gap:10px}.mv-label,.mv-note{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}.mv-amt{font-size:20px}}
   .mv-label{transition:opacity var(--slow) var(--ease-out),color var(--base) var(--ease-move)}
   .mv.pend .mv-amt,.mv.pend .mv-label{opacity:.4}
   .mv.done .mv-label,.mv.done .mv-amt{color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px}
